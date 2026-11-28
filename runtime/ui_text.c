@@ -1356,6 +1356,11 @@ static const char *const text_zh_hans[UI_TEXT_COUNT] = {
     [UI_MENU_MODS_EXEFS_OTHER] = "它的代码补丁（exefs）是给其他游戏版本做的。",
     [UI_MENU_MODS_EXEFS_ON] = "正在使用的代码补丁：%d 个文件。",
     [UI_MENU_MODS_REPLACES_BUILTIN] = "正在使用的代码补丁：%d 个文件。它们替换了本移植版自带的补丁 %s，开启这个模组时该补丁保持关闭。",
+    [UI_MENU_PAD_LOST] = "手柄已断开",
+    [UI_MENU_PAD_LOST_HINT] = "游戏已暂停。请连接手柄，或按键盘上任意键用键盘继续。",
+    [UI_MENU_GAME_DEADZONE] = "游戏自带死区",
+    [UI_MENU_GAME_DEADZONE_DESC] = "开：和原版游戏一样，摇杆推不到一半时没有反应。关：只要超过上面设置的死区，轻轻一推就会移动角色和转动镜头。",
+    [UI_MENU_FXAA_DLAA_ON] = "开启 DLSS / FSR 3.1 时关闭",
 };
 
 static const Row rows[] = {
