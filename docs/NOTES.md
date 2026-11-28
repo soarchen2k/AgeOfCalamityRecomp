@@ -439,6 +439,43 @@ Fixes the boot needed in the inherited runtime: `fsp-srv` as a CMIF domain (the 
 - Scene at 1920x1080 (`render_scale` 100) with a 1920x1080 output: the application pool grows by 89,088 KiB; the
   process uses 3.4 GB of RAM and 3.7 GB of VRAM on the title screen.
 
+### Ultrawide
+
+- The 3D cameras take a fixed 16/9 that `nnMain` stores at `[x21+0x1dd8]` (`main+0x89cb88`), next to their near, far
+  and 45 degree field of view. The `aspect` set (`recomp/patches-v130.txt`) reads the output's width over its height
+  from patch page +136 instead, and two camera builders that compare against 16/9 (`main+0x189ea34`, `0x189eaa4`)
+  take it too. Horizontal field of view grows, vertical stays the game's (Hor+).
+- The UI stays a 1920x1080 layout, centred: the KTGL 2D projection sites take their x scale and offset from page +200
+  on a target of the output's size. A layout of the output's shape at 1080 units high (2560x1080 for 21:9) put the
+  HUD at the screen's far sides but broke the pause menu's markers, which the game places in 1920x1080 units.
+- Full-width 2D pieces: quads drawn from x 0 to 1920 reach the edges (`main+0x17e16c0`); the UI ortho cameras
+  (`main+0x18ac480`, inlined at `main+0x18fdde4` for the pause menu) take the output's width; UI panes 1920 wide and
+  centred (`main+0x18f1fa8`) widen. A pane's u spreads with it (texels keep their size) only when it is the 1920/width
+  crop of a picture as wide as the output (the pause background); every other pane stretches, as spreading read past
+  atlas pieces (streaks in the mission select menu) and, with clamp-to-border samplers, left the loading screen's
+  black box 16:9 wide.
+- Movies keep 16:9: the player draws each frame over a target of the scene's shape (4096x1152 at 32:9) and a centred
+  1920-wide pane shows it whole, so a widened pane stretched the video. That pane (name hash `0x66c038a9` at
+  pane+0xc0, drawn by `main+0x18d1450`) keeps its width in the `main+0x18f1fa8` site; the black pane behind it widens,
+  which gives the bars. The pause menu's background is a pane of the same name and drawer (it lost its sides with the
+  first version of this): it has a word 1 at pane+0xd4, a movie's pane 0 (logos, prologue).
+- The title screen's haze behind the menu (pane `0x366fa271`, drawn like the movie's, a 1080-wide quad ending at the
+  layout's right edge) ended at the 16:9 area's right edge; the same site moves its right vertices out by the margin.
+- Markers over units (an enemy's name and gauge) sat at half their distance from the centre at 32:9. The game
+  camera's update (`main+0xf97270`) builds a viewport matrix from its layout size (1920x1080 at camera+0x2e8), and from
+  it the world-to-layout matrix (+0x1f0) the markers use. With the wide projection the screen's edges mapped to the
+  16:9 area's edges; the x scale (+0x1b0, site `main+0xf976b0`) is divided by 1920/width. Found by scanning guest
+  memory for the floats 1920,1080 and a hardware write watch on the hits.
+- Outputs up to 5120 wide with no more pixels than 3840x2160 (5120x1440): the heaps grow with the pixel count, and
+  5120x1440 has fewer pixels than the 3840x2160 output measured.
+- The pause background's blur clamps its samples to a centred 1920/width rectangle of its target (ints at
+  `obj+0x1420`, `main+0x18fe60c`); that rectangle becomes the whole target. Its test allows 1/64, as the rectangle
+  is in whole texels (357 of 480 at 3440x1440).
+- Outputs narrower than 16:9 (16:10) draw 16:9 at their width with bars, as on the Steam Deck: the 1920-wide UI lost
+  its sides at 1920x1200.
+- Checked 2026-11-26 at 2560x1080, 3440x1440 and 3840x1080 (battle HUD, minimap, dialogue boxes, pause menu and its
+  markers, mission select menu, cutscene subtitles, title screen, loading screens) and 1920x1200.
+
 ### Audio
 
 - Music and cutscenes: **PCM16 48 kHz** voices of **6 channels** (mixes 12 and 14) and **2 channels** (mix 10), fed by
@@ -446,6 +483,18 @@ Fixes the boot needed in the inherited runtime: `fsp-srv` as a CMIF domain (the 
   **ADPCM 32 kHz mono**, up to about 35 at once in a battle.
 - Track mixes go out through splitters (mix 10 to splitter 3 with 4 destinations, mix 12 to splitter 5 with 12).
   Getting the mix order right took the silent 5 s windows of a 175 s route from 21 of 37 down to 1.
+- The device sink's mix goes past full scale: the 5.1 music folds to stereo as front + 0.707 centre + 0.707 rear, and a
+  battle's 0.45 a channel then reaches 1 (bench at volume 100: 0.957; on the Steam Deck the per-second peak sat at 1.0
+  for 20-35 s a minute, #13). An output limiter (`audio_mixer.c` output_limit) holds it at 0.95: down at once for a
+  5 ms frame, back over about 150 ms; below the ceiling the output is unchanged. The log counts its time once a minute.
+
+### Controller
+
+- The game's own stick dead zone is half the travel. `main+0x8c0f90` turns each stick into 0..254 (127 at rest) and
+  puts it back to rest while it is within 64 of the centre. The stick queries at `main+0x19f750` count it as tilted
+  from 60 and fully tilted from 120. In the Death Mountain battle a scripted stick moved Link at 52 and 55 % and not at
+  45 %, whatever that radius was patched to. `ACR_GAME_DEADZONE=0` therefore works on the host side: past our own dead
+  zone the stick starts at 66 / 127, enough to clear 64 after the game truncates each axis.
 
 ### Steam Deck
 

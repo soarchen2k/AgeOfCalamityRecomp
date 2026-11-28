@@ -38,6 +38,8 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_RES_DOCKED] = "TV (docked)",
     [UI_MENU_QUICK_FULL] = "Full menu",
     [UI_MENU_QUICK_MARK] = "Mark this moment",
+    [UI_MENU_PAD_LOST] = "Controller disconnected",
+    [UI_MENU_PAD_LOST_HINT] = "The game is paused. Connect a controller, or press a key to play on the keyboard.",
     SWKBD("Text entry", "Enter a name", "Horse", "OK", "Cancel", "Controller: A = OK, B = Cancel"),
 
     [UI_MENU_TITLE] = "Age of Calamity Recomp",
@@ -239,6 +241,9 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_STICK_DEADZONE_DESC] = "How far a stick must move to count. If the character or camera moves alone, set it"
                                     " a little above the \"stick now\" value.",
     [UI_MENU_STICK_DEADZONE_NOW] = "stick now: %.0f %%",
+    [UI_MENU_GAME_DEADZONE] = "Game's own dead zone",
+    [UI_MENU_GAME_DEADZONE_DESC] = "On: as in the original game, a stick tilted less than half way does nothing. Off: the"
+                                   " slightest tilt past the dead zones above already moves and turns the camera.",
     [UI_MENU_MOUSE_SENS] = "Mouse camera sensitivity",
     [UI_MENU_MOUSE_SENS_DESC] = "Camera speed with the mouse.",
     [UI_MENU_WALK_KEY] = "Walk key",
@@ -399,6 +404,7 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_VK_VALIDATION_DESC] = "For debugging only: checks every Vulkan call and slows the game a lot.",
     [UI_MENU_VK_VALIDATION_MISSING] = "The validation layer is not installed.",
     [UI_MENU_DLAA_MISSING] = "DLSS is not available: it needs an NVIDIA RTX card and nvngx_dlss.dll, which the Windows build downloads. Build again, or put the file next to AgeOfCalamityRecomp.exe, and restart. Or set the upscaler to Automatic or AMD FSR 3.1.",
+    [UI_MENU_FXAA_DLAA_ON] = "off while DLSS / FSR 3.1 is on",
     [UI_MENU_VK_DYN_VERTEX] = "Dynamic vertex state",
     [UI_MENU_VK_DYN_VERTEX_DESC] = "Forces this Vulkan feature on or off. The default depends on your GPU.",
     [UI_MENU_VK_DYN_A2C] = "Dynamic alpha to coverage",
@@ -485,6 +491,8 @@ static const char *const text_fr[UI_TEXT_COUNT] = {
     [UI_MENU_QUICK_RES_DOCKED] = "TV (station)",
     [UI_MENU_QUICK_FULL] = "Menu complet",
     [UI_MENU_QUICK_MARK] = "Marquer ce moment",
+    [UI_MENU_PAD_LOST] = "Manette déconnectée",
+    [UI_MENU_PAD_LOST_HINT] = "Le jeu est en pause. Connectez une manette, ou appuyez sur une touche pour jouer au clavier.",
     SWKBD("Saisie de texte", "Entrez un nom", "Cheval", "OK", "Annuler", "Manette : A = OK, B = Annuler"),
 
     [UI_MENU_TITLE] = "Age of Calamity Recomp",
@@ -684,6 +692,10 @@ static const char *const text_fr[UI_TEXT_COUNT] = {
     [UI_MENU_STICK_DEADZONE_DESC] = "Distance à parcourir pour que le stick compte. Si le personnage ou la caméra bouge"
                                     " seul, réglez un peu au-dessus de la valeur \"stick actuel\".",
     [UI_MENU_STICK_DEADZONE_NOW] = "stick actuel : %.0f %%",
+    [UI_MENU_GAME_DEADZONE] = "Zone morte du jeu",
+    [UI_MENU_GAME_DEADZONE_DESC] = "Activé : comme dans le jeu d'origine, un stick incliné à moins de la moitié ne fait"
+                                   " rien. Désactivé : la moindre inclinaison au-delà des zones mortes ci-dessus fait"
+                                   " déjà bouger le personnage et la caméra.",
     [UI_MENU_MOUSE_SENS] = "Sensibilité de la caméra à la souris",
     [UI_MENU_MOUSE_SENS_DESC] = "Vitesse de la caméra à la souris.",
     [UI_MENU_WALK_KEY] = "Touche de marche",
@@ -857,6 +869,7 @@ static const char *const text_fr[UI_TEXT_COUNT] = {
                                    "jeu.",
     [UI_MENU_VK_VALIDATION_MISSING] = "La couche de validation n'est pas installée.",
     [UI_MENU_DLAA_MISSING] = "DLSS n'est pas disponible : il faut une carte NVIDIA RTX et nvngx_dlss.dll, que le build Windows télécharge. Relancez le build, ou mettez le fichier à côté de AgeOfCalamityRecomp.exe, et redémarrez. Ou réglez le moteur sur Automatique ou AMD FSR 3.1.",
+    [UI_MENU_FXAA_DLAA_ON] = "inactif avec DLSS / FSR 3.1",
     [UI_MENU_VK_DYN_VERTEX] = "État des sommets dynamique",
     [UI_MENU_VK_DYN_VERTEX_DESC] = "Force cette fonction Vulkan. La valeur par défaut dépend de votre carte graphique.",
     [UI_MENU_VK_DYN_A2C] = "Alpha to coverage dynamique",

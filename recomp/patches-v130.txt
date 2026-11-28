@@ -68,6 +68,80 @@ site output main 151e19c b94007e8 0e0c3e68                            # ldr w8,[
 # the target and x22 the source there (the rect's base); v16 and v17 are scratch (no use in the function).
 set  hold   ACR_PATCH_HOLD   0
 site hold   main 161e888 910103e4 fd402eb0 fd402ed1 2e21da10 2e21da31 2e31fe10 0f03f611 0e31f610 6e180610 3dc013f1 4e21da31 6e30de31 4e21aa31 3d8017f1 910143e4   # add x4,sp,#0x40 -> scaled copy at sp+0x50
+# Issue #16: the end of the first mission on a new save crashed in an update worker (main+0xfa01f0 reading
+# 0xfffffffffffff698). Three sibling functions (main+0xfa01f0, +0xfa0770, +0xfa0d70: an on-screen marker of a unit) look
+# up a list for an entry of type 0x59, 0x5a or 0x5b with no end: the list ([[0x700277ca68]+0x111ed8]: count at +0x10,
+# entries at +8, as the game's other walks of it read it, e.g. main+0xf9e7c8) lost that entry during the mission's end,
+# so the walk ran off the list's end. The walk now stops at the count and the function returns without updating
+# the marker (its epilogue). x12 (the end) and x13 are free in these functions.
+set  endlist ACR_PATCH_ENDLIST 1
+site endlist main fa0340 f9400508 f940090c f9400508 8b0c0d0c   # ldr x8,[x8,#8] -> x12 = end ; x8 = first entry
+site endlist main fa0344 14000002 d1002108 14000001            # b 0xfa034c -> sub x8,x8,#8 ; b 0xfa0348 (checked)
+site endlist main fa0348 91002108 91002108 cb08018d b4001dcd   # add x8,x8,#8 ; x13 = end - x8 ; cbz x13, 0xfa0700
+site endlist main fa08cc f9400508 f940090c f9400508 8b0c0d0c
+site endlist main fa08d0 14000002 d1002108 14000001
+site endlist main fa08d4 91002108 91002108 cb08018d b400212d   # cbz x13, 0xfa0cf8
+site endlist main fa0ed4 f9400508 f940090c f9400508 8b0c0d0c
+site endlist main fa0ed8 14000002 d1002108 14000001
+site endlist main fa0edc 91002108 91002108 cb08018d b400212d   # cbz x13, 0xfa1300
+# The same list during a load (seen once at 3440x1440, 2026-11-26: main+0x13c13c0 reading 0x20): a marker's camera
+# (main+0xf9e7c4) looks the list up for the unit it follows and, when the unit is not in it, calls main+0xfa2150 with
+# no unit, which reads through it. The camera now keeps its last view for that frame (the call and the two that set
+# the view are skipped).
+site endlist main f9e850 9100c3e3 9100c3e3 b4000180   # add x3,sp,#0x30 -> the same ; cbz x0, 0xf9e880
+# The 3D cameras' aspect ratio (runtime/resolution.c, an output that is not 16:9). nnMain's graphics set-up stores a
+# fixed 16/9 at [x21+0x1dd8] (main+0x89cb88) and the cameras copy it, next to their near, far and 45 degree field of
+# view (seen in battle: {.., 0.1, 20000, 0.785398, 16/9}). On a 2560x1080 output the picture was the 16:9 view
+# stretched; with 2.37 written into those cameras the view widened (2026-11-24). It now comes from page +136: the
+# output's width over its height.
+set  aspect ACR_PATCH_ASPECT 0
+site aspect main 89cb88 5291c728 @page:x8 b9408908   # mov w8,#0x8e39 -> adrp x8,page ; ldr w8,[x8,#136]
+site aspect main 89cb8c 72a7fc68 d503201f            # movk w8,#0x3fe3,lsl #16 -> nop
+# The UI on such an output keeps its 1920x1080 layout, centred: page +200 holds {k, -k, 1, -1, margin, 1920,
+# 2*margin/1920, max(width, 1920)}, k = 1920 over the layout's width (the output's shape at 1080 units high) and the
+# margin half the rest. A layout of the output's shape (the panes anchored to its edges) put the HUD at the screen's
+# far sides and broke the pause menu's markers, which the game places in 1920x1080 (2026-11-25).
+# The 2D projection: its x scale and offset come from page +200 on a target of the output's size, +208 elsewhere.
+site aspect main 17def90 d2b7f00a @page:x10 fd406554 fd406955 7ef18e16 2e751e96 1e360800 0e0c3eca   # 2D projection: x scale and offset from the page
+site aspect main 17df800 d2b7f00a @page:x10 fd406554 fd406955 7ef18e16 2e751e96 1e360800 0e0c3eca   # 2D projection: x scale and offset from the page
+site aspect main 17e1074 d2b7f00a @page:x10 fd406554 fd406955 7ef18e16 2e751e96 1e360800 0e0c3eca   # 2D projection: x scale and offset from the page
+site aspect main 17e1e90 d2b7f00a @page:x10 fd406554 fd406955 7ef18e16 2e751e96 1e360800 0e0c3eca   # 2D projection: x scale and offset from the page
+site aspect main 17dfeec d2b7f00a @page:x10 fd406554 fd406955 7ef18e16 2e751e96 1e360800 0e0c3eca   # 2D projection: x scale and offset from the page
+# Quads drawn from x 0 to 1920 (the layout's full width) reach the output's edges: x' = x * width/1920 - margin.
+site aspect main 17e16c0 fc1c0fe8 @page:x17 fd406e30 bd40e231 2d405434 2d415c36 5ea0da92 5e0c0613 5e33e6d3 0e331e52 0e321e10 0e321e31 1f115294 1e303a94 1f115ad6 1e303ad6 2d005434 2d015c36 2d425434 2d435c36 1f115294 1e303a94 1f115ad6 1e303ad6 2d025434 2d035c36 fc1c0fe8
+# The UI's ortho cameras (main+0x18ac480, and the same builder inlined for the pause menu, main+0x18fdde4) take the
+# output's width where they took 1920.
+site aspect main 18ac480 1e2518c5 @page:x17 bd40de30 bd40e631 5e30e4b2 2eb21e25 1e2518c5   # fmov s5,s6 -> width 1920 -> max(width, 1920)
+site aspect main 18fdde4 1e3a1b9a @page:x8 bd40dd04 bd40e505 5e24e746 2ea61cba 1e3a1b9a   # the same; x8 and s4-s6 are dead here
+# UI panes 1920 wide and centred (main+0x18f1fa8, the 4 vertices written) widen to the output: the pause menu's blurred
+# background, a subtitle's shadow, the loading screen's black box. Their u spreads by the same factor (the texels
+# keep their size) only when it is the 1/r crop of a picture as wide as the output (the pause background); every
+# other pane stretches: spread, atlas pieces read past their picture (streaks in the mission menu) and whole textures
+# with a clamp-to-border sampler drew 16:9 wide (the loading screen's box, 2026-11-26). The stride is (x8 - 0x24) / 3, x8 0x9c or 0xa8.
+# A movie keeps its 1920 width: the player draws each frame over a target of the scene's shape, which its pane shows
+# whole, so widened it was the video stretched (the logos at 32:9, 2026-11-27). Its pane is the one named 0x66c038a9
+# (the name's hash at pane+0xc0) drawn by main+0x18d1450 (the return address main+0x18d1978 at [sp+0x98]; that
+# caller's drawer, its x20, at [sp+0x80], the pane at drawer+8); the black pane behind it still widens, so the movie
+# gets black bars. The pause menu's background is a pane of that name too (the 32:9 pause menu lost its sides,
+# 2026-11-27): it has a word 1 at pane+0xd4 (a pointer before it), a movie's pane 0 (logos, prologue). The title screen's haze behind its menu (the pane 0x366fa271, same drawer), a quad from 1080 left of
+# the layout's right edge to that edge, ended at the 16:9 area's right edge with the bare scene beyond (#7): its right
+# vertices move out by the margin (page +216), to the output's edge. Branchless: a pointer that is not that caller's
+# reads the patch page instead.
+site aspect main 18f1fa8 f9400268 @page:x17 d100910c d280006d 9acd098c 8b0c030d 8b0c01ae 8b0c01cf bd40de34 bd40e635 1e341ab5 bd400310 bd4001b1 1e312a12 1e303a33 5e34e673 5ea0da52 0e331e52 f9404fe9 10efce8b cb0b0129 dac01129 d346fd29 cb0903e9 f94043eb 8a09016b 8a290230 aa10016b f940056b 8a09016b aa10016b bd40d57e b940c16b 52944e30 72a6cdf0 4b10016c 5ac0118c 53057d8c 0a09018c 4b0c03ec bd40da3c 1e27019d 0e3d1f9c 52871530 72acd810 4b10016b 5ac0116b 53057d6b 1e2603cc 5ac0118c 53057d8c 0a0c016b 0a09016b 4b0b03eb 1e27017b bd400f13 bd400db1 1e333a33 1e281018 1e380b18 1e380b18 1e2e1011 1e351a31 1e313a73 7eb3ef13 0e7b1e52 1e2e1016 2eb21eb6 1e2e1017 2eb31ed7 bd400f10 bd400db1 1e312a19 1e2c101a 1e3a0b39 bd400310 1e360a10 bd000310 bd400f10 1e393a10 1f176610 bd000f10 bd4001b0 1e360a10 bd0001b0 bd400db0 1e393a10 1f176610 bd000db0 bd4001d0 1e360a10 bd0001d0 bd400dd0 1e393a10 1f176610 bd000dd0 bd4001f0 1e360a10 bd0001f0 bd400df0 1e393a10 1f176610 bd000df0 bd4001b0 1e3c2a10 bd0001b0 bd4001f0 1e3c2a10 bd0001f0 f9400268
+# The pause background's blur clamps its samples to the centred 1920/width of its target (ints at obj+0x1420 over the
+# width at +0x1430): such a rectangle, centred and of that share within 1/64 (the rectangle is in whole texels: 357
+# of 480 at 3440x1440), becomes the whole target, else the blur's sides were streaks.
+site aspect main 18fe60c 394263e9 @page:x10 bd40dd55 bd40e556 1e361ab6 1e223875 1e201ab5 1e363ab5 1e281018 1e380b18 7eb5ef15 1e232857 1e203af7 1e201018 7eb7ef17 0e351ef7 0e771c42 2eb71c03 394263e9
+# Cameras built with 16/9 (main+0x189ea34, main+0x189eaa4 its ortho path) take the output's aspect (page +192 holds
+# 16/9 to compare, +136 the aspect).
+site aspect main 189ea34 bd414e68 bd414e68 @page:x17 bd40c230 bd408a31 5e30e512 2eb21e28   # ldr s8,[x19,#0x14c] -> the output's aspect when it is 16/9
+site aspect main 189eaa4 bd414e61 bd414e61 @page:x17 bd40c230 bd408a31 5e30e432 2eb21e21   # the same, ortho path
+# Markers over units (an enemy's name and gauge, issue #7) sat at half their distance from the centre at 32:9. The game
+# camera's update (main+0xf97270) builds a viewport matrix from its layout size (1920x1080 at +0x2e8): x scale W/2 at
+# +0x1b0, offset W/2 at +0x1e0, and from it the world-to-layout matrix (+0x1f0) the markers are placed with. With the
+# wide projection that maps the screen's edges to 0 and 1920, the 16:9 area's edges; the x scale is now W/2 over k
+# (page +200), so the screen's edges land at the layout's centred 16:9 area widened to the output. x9 and v31 are free.
+site aspect main f976b0 bd01b274 @page:x9 bd40c93f 1e3f1a9f bd01b27f   # str s20,[x19,#0x1b0] -> W/2 / k
 # Frame rates above 60 (runtime/frame_rate.c). The game steps by whole 60 Hz vsyncs: its frame-rate block at
 # main+0x269e150 is {fps, vsyncs per update, fps, fps as a float}, and 159 instructions read the vsyncs (+0x154). 104 of
 # them load it into a float register and convert it (ucvtf / scvtf) in a straight line, without a branch or a branch
@@ -1475,3 +1549,14 @@ site aimstick main 12ce70 540001e5 d503201f
 site aimstick main 12ce78 540001a5 d503201f
 site aimstick main 12cf8c 540001e5 d503201f
 site aimstick main 12cf94 540001a5 d503201f
+# Hit-stop (issue #20, the Flurry Rush). A hit pauses its actor with a modifier object (vtable main+0x263f520, Link's at
+# +0x128): main+0x1403b0 starts it {+8 duration, +0xc speed, +0x18 first-update flag}, and main+0x140e30 multiplies the
+# animation's speed by every active modifier's speed (getter main+0x140410). In the Flurry Rush the stop (speed 0.01)
+# starts at frame 16 of each blow and the blow ends at frame 17. At 30 fps one update steps 2 frames, 15 to 17: the blow
+# ended in the same update, so the stop was never seen. At 60 the update ending at 16 started it, and the last frame
+# then crawled at 0.01, 100 updates (1.7 s) between the second blow and the third. The stop now takes hold once the 30 Hz
+# frame it started in is over: the getter adds the 30 Hz ratio (page +0) to a count at +0x1c (padding, zeroed by the
+# start) and gives 1.0 while the count is below 1. At 30 fps the count is 1 at the first read, so nothing changes.
+set  hitstop ACR_PATCH_HITSTOP 1
+site hitstop main 1403c0 39006008 f9000c08   # strb w8,[x0,#0x18] -> str x8,[x0,#0x18]: the flag, and +0x1c = 0
+site hitstop main 140410 bd400c00 bd400c00 @page:x17 bd401c1e bd40023f 1e3f2bde bd001c1e 1e2e101f 7ebee7fd 2e601ffd 1e2043a0   # speed; count += ratio; 1.0 while count < 1

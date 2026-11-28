@@ -1,5 +1,61 @@
 # Changelog
 
+## 0.3.9
+
+### Added
+- **Game's own dead zone** (Controls tab of the F1 menu): the original game ignores a stick tilted less than about half
+  way, whatever the dead zone set in the menu, so walking slowly or steering finely was impossible. Turn it off to have
+  the slightest tilt past your own dead zone move Link and the camera. On by default, as in the original game.
+- **Controller disconnected**: when the gamepad of player 1 is lost, the game pauses with a notice and resumes once a
+  gamepad is back (or a key is pressed), as on the Switch.
+- 5120x1440 in the resolution list.
+
+### Fixed
+- **Flurry Rush pausing at 60 fps** (#20): after two or three blows, Link hung in slow motion for almost two seconds
+  before the rest of the rush. A hit's short stop now lasts as long as at 30 fps, at every frame rate.
+- **Ultrawide** (#7, #22): videos keep their 16:9 picture with bars at the sides instead of being stretched; the unit
+  markers line up with the units; the haze of the title screen reaches the edges.
+- **FXAA** now works at every output size and render scale (it only worked at 1080p with the scale at 100 %). It is
+  greyed out in the menu while DLSS or FSR 3.1 is on, which already smooth the edges.
+- **Sound crackling on loud moments** (#13): the mix, folded from 5.1 to stereo, could clip at full volume. A limiter
+  now keeps it just under full scale.
+
+## 0.3.8
+
+### Added
+- **Ultrawide screens** (#7): at 21:9 (2560x1080, 3440x1440, 3840x1600) and 32:9 (3840x1080) the 3D view widens to
+  the whole screen instead of being stretched, and the HUD and menus keep their shape, centred as on a 16:9 screen.
+  The new sizes are in the resolution list. Screens narrower than 16:9 (16:10, such as 1920x1200) show the game at
+  16:9 with bars above and below instead of cutting its sides. This is new: reports from players with such a screen
+  are welcome.
+
+### Fixed
+- A rare crash while loading, in the update of a unit's marker.
+
+## 0.3.7
+
+### Fixed
+- **Sound turning metallic after a while** (#18, #13; Linux and Steam Deck, after 5 to 25 minutes): once the sound card
+  had run a little ahead of the PC, the audio was mixed in bursts, and the game's own sound effects, which it works
+  out between two mixes, could not keep up. Mixes now stay evenly spaced, as TotK Recomp does, and Linux keeps a little
+  more audio queued (60 ms).
+- **Crash at the end of the first mission** on a new save (#16).
+- **Button prompts after a remap** (#17): when A, B, X or Y is remapped, the prompts show the button that now does the
+  action (from the next start).
+- **Steam Deck plugged into a TV or a monitor**: the game now runs in docked mode there, with its sharper picture.
+- **Linux update**: an update unpacked over an older folder now always rebuilds the game (it could keep the old one).
+
+### Changed
+- The game's log notes once a minute any audio problem it saw (skipped audio, starved sounds, late mixes).
+
+## 0.3.6
+
+### Fixed
+- **Sound turning choppy and robotic after a few minutes** (#13, seen on Steam Deck and Linux): when the sound card
+  plays slightly faster than the PC's clock, the queued audio slowly ran out and, after 4 to 5 minutes, every bit of
+  sound came with a gap. The audio now follows the sound card's pace when it falls behind. The log also notes, once a
+  minute, any audio that went missing.
+
 ## 0.3.5
 
 ### Fixed

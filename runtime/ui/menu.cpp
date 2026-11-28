@@ -535,9 +535,9 @@ static void list_gpus(VkInstance inst) {
     g_gpu_n = (int)n;
 }
 
-// Window sizes: the common 16:9 sizes that fit the monitor, the 1920x1080 default and the current size.
-static const int kSizes[][2] = {{1280, 720}, {1366, 768}, {1600, 900}, {1920, 1080}, {2560, 1440}, {3200, 1800},
-                                {3840, 2160}};
+// Window sizes: the common 16:9, 21:9 and 32:9 sizes that fit the monitor, the 1920x1080 default and the current size.
+static const int kSizes[][2] = {{1280, 720}, {1366, 768}, {1600, 900}, {1920, 1080}, {2560, 1080}, {2560, 1440},
+                                {3440, 1440}, {3200, 1800}, {3840, 1600}, {3840, 2160}, {5120, 1440}};
 enum { MAX_SIZES = sizeof kSizes / sizeof *kSizes + 1 };
 
 static void row_window_size(void) {
@@ -569,10 +569,12 @@ static void row_window_size(void) {
     opt_choice_list("ACR_WINDOW_SIZE", UI_MENU_WINDOW_SIZE, pv, pn, n, UI_MENU_WINDOW_SIZE_DESC);
 }
 
-// The game resolution (resolution.c): 16:9 sizes from 960x540 to 3840x2160 (the game's own is 1920x1080), and the
-// current value when it is another size.
+// The game resolution (resolution.c): 16:9 sizes from 960x540 to 3840x2160 (the game's own is 1920x1080), the 21:9 and
+// 32:9 ones up to 5120x1440 (no more pixels than 3840x2160; the 3D view widens to them), and the current value when it is
+// another size.
 static void row_output_res(void) {
-    static const char *const vals[] = {"960x540", "1280x720", "1600x900", "1920x1080", "2560x1440", "3840x2160"};
+    static const char *const vals[] = {"960x540",   "1280x720",  "1600x900",  "1920x1080", "2560x1080", "2560x1440",
+                                       "3440x1440", "3840x1080", "3840x1600", "3840x2160", "5120x1440"};
     enum { N = sizeof vals / sizeof *vals };
     char shown[N][32];
     const char *names[N];
@@ -736,6 +738,7 @@ static void tab_screen(float scale) {
     opt_choice("ACR_DLSS", UI_MENU_DLSS, dlss, 4, UI_MENU_DLSS_DESC);
     static const UiTextId preset[] = {UI_MENU_DLSS_PRESET_DEFAULT, UI_MENU_DLSS_PRESET_K, UI_MENU_DLSS_PRESET_J};
     opt_choice("ACR_DLSS_PRESET", UI_MENU_DLSS_PRESET, preset, 3, UI_MENU_DLSS_PRESET_DESC);
+    if (cfg_bool("ACR_DLAA") && !vk_dlaa_missing()) opt_disable_next(UI_MENU_FXAA_DLAA_ON);   // vk_fxaa.c stays off
     opt_toggle("ACR_FXAA", UI_MENU_FXAA, UI_MENU_FXAA_DESC);
     rows_color();
     opt_group(UI_MENU_HDR_GROUP);
@@ -953,6 +956,7 @@ static void tab_controls(float scale) {
                pad ? stick_note[0] : nullptr, "ACR_STICK_DEADZONE");
     opt_slider("ACR_RSTICK_DEADZONE", UI_MENU_RSTICK_DEADZONE, 0, 50, UI_MENU_STICK_DEADZONE_DESC, 1, "%.0f %%",
                pad ? stick_note[1] : nullptr, "ACR_STICK_DEADZONE");
+    opt_toggle("ACR_GAME_DEADZONE", UI_MENU_GAME_DEADZONE, UI_MENU_GAME_DEADZONE_DESC);
     opt_toggle("ACR_INVERT_RX", UI_MENU_INVERT_RX, UI_MENU_INVERT_DESC);
     opt_toggle("ACR_INVERT_RY", UI_MENU_INVERT_RY, UI_MENU_INVERT_DESC);
     opt_toggle("ACR_INVERT_LX", UI_MENU_INVERT_LX, UI_MENU_INVERT_DESC);
@@ -1363,6 +1367,22 @@ static char g_perf_text[96];
 
 static int perf_mode_of(const char *s) { return !strcmp(s, "full") ? 2 : !strcmp(s, "fps") ? 1 : 0; }
 
+// The notice while the game waits for a controller: a box in the middle of the picture, drawn without the menu open.
+static std::atomic<int> g_pad_notice{0};
+extern "C" void menu_pad_notice(int on) { g_pad_notice.store(on); }
+
+static void pad_notice_draw(const MenuTarget *t, float scale) {
+    if (!g_pad_notice.load()) return;
+    const char *title = menu_text(UI_MENU_PAD_LOST), *hint = menu_text(UI_MENU_PAD_LOST_HINT);
+    ImDrawList *dl = ImGui::GetForegroundDrawList();
+    ImVec2 a = ImGui::CalcTextSize(title), b = ImGui::CalcTextSize(hint);
+    float pad = 18 * scale, gap = 8 * scale, w = (a.x > b.x ? a.x : b.x) + pad * 2, h = a.y + gap + b.y + pad * 2;
+    ImVec2 p((t->width - w) / 2, (t->height - h) / 2);
+    dl->AddRectFilled(p, ImVec2(p.x + w, p.y + h), IM_COL32(0, 0, 0, 200), 6 * scale);
+    dl->AddText(ImVec2(p.x + (w - a.x) / 2, p.y + pad), IM_COL32(255, 255, 255, 255), title);
+    dl->AddText(ImVec2(p.x + (w - b.x) / 2, p.y + pad + a.y + gap), IM_COL32(220, 220, 220, 235), hint);
+}
+
 extern "C" void menu_perf_cycle(void) {
     static const char *const modes[] = {"off", "fps", "full"};
     cfg_set("ACR_PERF_OVERLAY", modes[(perf_mode_of(cfg_value("ACR_PERF_OVERLAY")) + 1) % 3]);
@@ -1617,7 +1637,7 @@ extern "C" int menu_overlay_frame(uint64_t frame, const MenuTarget *t, const cha
             if (fk && *fk) opt_focus_key(fk);   // its tab's shot shows it, scrolled into view
             set_open(1);
             open = true;
-        } else if (!g_perf_mode) {
+        } else if (!g_perf_mode && !g_pad_notice.load()) {
             return 0;
         }
     }
@@ -1670,6 +1690,7 @@ extern "C" int menu_overlay_frame(uint64_t frame, const MenuTarget *t, const cha
         else layout_menu(t->width, t->height, scale);
     }
     perf_draw(t, scale);
+    pad_notice_draw(t, scale);
     ImGui::Render();
     if (open) g_save_pending = opt_save_tick(0);
     g_cost_ns += plat_now_ns() - t0;
