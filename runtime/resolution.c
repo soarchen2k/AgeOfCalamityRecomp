@@ -42,6 +42,7 @@
 
 #include "cfg.h"
 #include "host.h"
+#include "vk_dlaa.h"
 
 #define BASE_W 1920
 #define BASE_H 1080
@@ -227,6 +228,19 @@ void res_init(void) {
         float margin = lw > BASE_W ? (lw - (float)BASE_W) / 2.0f : 0.0f;
         float cen[8] = {k, -k, 1.0f, -1.0f, margin, (float)BASE_W, 2 * margin / BASE_W, (float)(lw > BASE_W ? lw : BASE_W)};
         memcpy(page + 200, cen, sizeof cen);
+        // +256: how far from the centre a UI piece is against a side, which moves it out by the margin (set aspect
+        // main+0x18ce9ac)
+        const float side = 560.0f;
+        memcpy(page + 256, &side, sizeof side);
+        // +272: the parents (name hashes) whose pieces may move so: the battle HUD's (ally portraits, the groups by the
+        // minimap, the speaker's name), the title screen's root and the camp map's frame (its glyph strips and its four
+        // corner groups); other layouts (the camp map's list and tiles, menus) stay as they are
+        const uint32_t sided[12] = {0x816d28f4, 0x6b2fd711, 0xe04b0544, 0x62d3cf35, 0x892704bd, 0x135b5c49,
+                                    0x6c7f2824, 0x73886f1d, 0x9bf4d2da, 0xedb07d15};
+        memcpy(page + 272, sided, sizeof sided);
+        // +320: the top pane that stays (set aspect main+0x18ce8dc): the Allies menu's character pills
+        const uint32_t pill = 0xbf6759b8;
+        memcpy(page + 320, &pill, sizeof pill);
         float screen[8] = {(float)lw, (float)BASE_H, 1.0f / lw, 1.0f / BASE_H, (float)lw, (float)BASE_H, 0, 0};
         memcpy(page + 160, screen, sizeof screen);
         rt_patch_switch(aspect_set, 1);
@@ -291,8 +305,11 @@ void res_present(void) {
         rt_log("input: aiming with %s", right_only ? "the right stick only" : "both sticks");
     }
     if (set == -2) set = rt_patch_set("dynres");
-    int off = !strcmp(cfg_value("ACR_DYNAMIC_RES"), "off");
+    // DLSS too: NGX takes only the size a feature was made at, and making one stalls a frame about 57 ms, so each step of
+    // the game's 70-100 % was a stutter (a report: 152 in a few minutes on an RTX 4060)
+    int dlss = vk_dlaa_dlss();
+    int off = !strcmp(cfg_value("ACR_DYNAMIC_RES"), "off") || dlss;
     if (set < 0 || rt_patch_enabled(set) == off) return;
     rt_patch_switch(set, off);
-    rt_log("resolution: dynamic resolution %s", off ? "off: the scene keeps its full height" : "the game's");
+    rt_log("resolution: dynamic resolution %s", off ? dlss ? "off for DLSS: the scene keeps its full height" : "off: the scene keeps its full height" : "the game's");
 }

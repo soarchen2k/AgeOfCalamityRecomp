@@ -38,6 +38,8 @@ static SDL_Gamepad *pad2;
 static uint64_t next_scan2;
 static int pad2_rumble, pad2_east_a;
 static int pad_rumble;               // the open gamepad has rumble motors
+static int pad_used;                 // ... and it was pressed or moved since it took player 1's place
+static void pad_setup(void);
 static volatile int32_t pad_labels[4];  // ... and the labels of its south, east, west, north buttons (PAD_LABEL_*), any thread
 static int pad_east_a;               // ... and plays by position under ACR_PAD_LAYOUT=auto (Nintendo layout): east labelled A, or a PlayStation pad
 static int pad_layout = -1;          // PAD_LAYOUT_* in effect for the open gamepad, -1 to pick again; live (cfg_version)
@@ -382,6 +384,12 @@ static void scan_pads(void) {
     SDL_free(ids);
     if (!pad) return;
     if (plat_xchg32(&pad_lost, 0)) rt_log("input: a gamepad is back");
+    pad_setup();
+}
+
+// Under lock: player 1's gamepad (pad) newly in place: its rumble, labels and layout, logged.
+static void pad_setup(void) {
+    pad_used = 0;
     pad_rumble = SDL_GetBooleanProperty(SDL_GetGamepadProperties(pad), SDL_PROP_GAMEPAD_CAP_RUMBLE_BOOLEAN, false);
     // A Nintendo pad plays by label, which is by position; a PlayStation pad plays by position too, as the Switch
     // buttons sit (circle A, cross B, square Y, triangle X), since its shapes name no Switch button.
@@ -412,6 +420,7 @@ static int player2_on(void) {
 }
 
 // Under lock, state 1: open a second gamepad (not player 1's) when none is open or the open one went away.
+static void pad2_setup(void);
 static void scan_pad2(void) {
     if (pad2 && SDL_GamepadConnected(pad2)) return;
     if (pad2) {
@@ -426,11 +435,40 @@ static void scan_pad2(void) {
     for (int i = 0; ids && i < n && !pad2; i++)
         if (ids[i] != one && (!test_pads_only() || SDL_IsJoystickVirtual(ids[i]))) pad2 = SDL_OpenGamepad(ids[i]);
     SDL_free(ids);
-    if (!pad2) return;
+    if (pad2) pad2_setup();
+}
+
+// Under lock: player 2's gamepad (pad2) newly in place: its rumble and labels, logged.
+static void pad2_setup(void) {
     pad2_rumble = SDL_GetBooleanProperty(SDL_GetGamepadProperties(pad2), SDL_PROP_GAMEPAD_CAP_RUMBLE_BOOLEAN, false);
     SDL_GamepadButtonLabel east = SDL_GetGamepadButtonLabel(pad2, SDL_GAMEPAD_BUTTON_EAST);
     pad2_east_a = east == SDL_GAMEPAD_BUTTON_LABEL_A || east == SDL_GAMEPAD_BUTTON_LABEL_CIRCLE;
     rt_log("input: player 2 gamepad \"%s\" (%s)", SDL_GetGamepadName(pad2), pad2_rumble ? "rumble" : "no rumble");
+}
+
+// A gamepad pressed or moved: a button, a trigger or a stick past half way.
+static int pad_active(SDL_Gamepad *g) {
+    for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT; b++)
+        if (SDL_GetGamepadButton(g, (SDL_GamepadButton)b)) return 1;
+    for (int a = 0; a < SDL_GAMEPAD_AXIS_COUNT; a++)
+        if (abs(SDL_GetGamepadAxis(g, (SDL_GamepadAxis)a)) > STICK_DIR) return 1;
+    return 0;
+}
+
+// Under lock, after SDL_UpdateGamepads: while player 1's gamepad was never used, a player 2 gamepad that is takes its
+// place. Some set-ups show one controller twice (a virtual copy from Steam Input or a remapping tool, the first one
+// listed), and player 1 read the copy that never moves while the real one went to player 2.
+static void pad_pick_used(void) {
+    if (!pad || pad_used) return;
+    if (pad_active(pad)) { pad_used = 1; return; }
+    if (!pad2 || !SDL_GamepadConnected(pad2) || !pad_active(pad2)) return;
+    SDL_Gamepad *idle = pad;
+    pad = pad2;
+    pad2 = idle;
+    rt_log("input: player 2's gamepad used first: it becomes player 1's");
+    pad_setup();
+    pad_used = 1;
+    pad2_setup();
 }
 
 // Under lock, state 1: scan_pad2 at most every RESCAN_MS while player 2 has no connected gamepad
@@ -599,6 +637,8 @@ static int pad_physical(uint8_t pd[PAD_COUNT]) {
     if ((!pad || !SDL_GamepadConnected(pad)) && plat_now_ns() / 1000000u >= next_scan) { next_scan = plat_now_ns() / 1000000u + RESCAN_MS; scan_pads(); }
     SDL_UpdateGamepads();
     if (!pad || !SDL_GamepadConnected(pad)) return 0;
+    if (!pad_used) rescan_pad2();   // a second gamepad, to see if it is the one used
+    pad_pick_used();
     physical_of(pad, pd);
     return 1;
 }

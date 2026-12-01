@@ -70,14 +70,22 @@ def scan(paths: list[Path], keys: dict) -> list[dict]:
     """Each package of paths (package_paths) identified by its contents."""
     found = []
     for path in paths:
-        with path.open("rb") as f:
-            kind, entries = nx.container_entries(f, path.stat().st_size)
-            tickets = nx.common_tickets(f, entries)
-            ncas = nx.nca_inventory(f, entries, keys)
-            try:
-                cnmt = nx.package_version(f, ncas, keys, tickets)
-            except ValueError:
-                cnmt = None
+        try:
+            with path.open("rb") as f:
+                kind, entries = nx.container_entries(f, path.stat().st_size)
+                tickets = nx.common_tickets(f, entries)
+                ncas = nx.nca_inventory(f, entries, keys)
+                try:
+                    cnmt = nx.package_version(f, ncas, keys, tickets)
+                except ValueError:
+                    cnmt = None
+        except ValueError as e:
+            # A folder of many games (#28) may hold one that these keys cannot read: it is not this game's, so it is skipped;
+            # when it was, the base or update is then reported missing.
+            print(f"skipped {path.name}: {e}")
+            found.append({"path": path, "container": "?", "role": "unreadable", "title_id": "?", "version": None,
+                          "ncas": [], "tickets": 0})
+            continue
         meta = [n for n in ncas if n.content_type == 1]
         package_tid = cnmt[0] if cnmt else meta[0].title_id if meta else (ncas[0].title_id if ncas else "?")
         version = cnmt[1] if cnmt else None

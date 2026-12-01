@@ -41,6 +41,7 @@
 #include <vpx/vpx_decoder.h>
 
 #include "cfg.h"
+#include "fs.h"
 #include "host.h"
 #include "movie.h"
 #include "platform/platform.h"
@@ -68,6 +69,7 @@ typedef struct {
     uint64_t guest;                          // the movie::Decoder object
     int type, nout;                          // MOVIE_TYPE_VP9 or MOVIE_TYPE_VORBIS; output slots in use (of MAX_OUT)
     int format, configured, started, w, h, eos_in, format_sent, last_error;
+    int logo;                                // a boot logo (fs_logo_open): black pictures; 1: one, then the end
     uint64_t events;                         // guest DecoderEvents *: EventType * per MOVIE_EV_*
     vpx_codec_ctx_t vpx;
     int vpx_live;
@@ -300,7 +302,10 @@ static void worker(void *arg) {
                 const vpx_image_t *img;
                 while ((img = vpx_codec_get_frame(&m->vpx, &it)) != NULL) {
                     if (img->fmt != VPX_IMG_FMT_I420 || (int)img->d_w != w || (int)img->d_h != h) bad = "layout";
-                    else if (!got) to_nv12(img, dst, w, h);
+                    else if (!got && m->logo) {   // black (video range), not a flash of the logo
+                        memset(dst, 16, (size_t)w * h);
+                        memset(dst + (size_t)w * h, 128, (size_t)(w / 2) * (h / 2) * 2);
+                    } else if (!got) to_nv12(img, dst, w, h);
                     got++;
                 }
             }
@@ -356,7 +361,7 @@ static void worker(void *arg) {
                            m->st.decode_ns / 1e6 / (double)m->st.frames, m->st.max_ns / 1e6);
             }
         }
-        if (p.flags & MOVIE_FLAG_EOS && !m->eos_in) {
+        if ((p.flags & MOVIE_FLAG_EOS || (m->logo == 1 && m->st.frames)) && !m->eos_in) {
             m->eos_in = 1;
             push_decoded(m, free_out(m), MOVIE_FLAG_EOS, p.time, 0);
             rt_log("movie: end of stream after %llu %s (decode %.2f ms each, max %.2f, %llu errors)",
@@ -526,6 +531,7 @@ static void ov_ctor(Cpu *c) {
     m->type = type;
     m->nout = sound ? AUDIO_OUT_BUFS : OUT_BUFS;
     m->format = format;
+    m->logo = fs_logo_open();
     plat_mutex_init(&m->mu);
     plat_cond_init(&m->work);
     plat_cond_init(&m->idle);

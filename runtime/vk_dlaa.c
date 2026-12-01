@@ -1025,3 +1025,4 @@ int vk_dlaa_scale_draw(VkExec *ex) {
 }
 
 int vk_dlaa_ran(void) { return D.done || D.up; }
+int vk_dlaa_dlss(void) { return vk_dlaa_wanted() && engine == ENG_DLSS; }

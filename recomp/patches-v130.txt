@@ -123,11 +123,9 @@ site aspect main 18fdde4 1e3a1b9a @page:x8 bd40dd04 bd40e505 5e24e746 2ea61cba 1
 # (the name's hash at pane+0xc0) drawn by main+0x18d1450 (the return address main+0x18d1978 at [sp+0x98]; that
 # caller's drawer, its x20, at [sp+0x80], the pane at drawer+8); the black pane behind it still widens, so the movie
 # gets black bars. The pause menu's background is a pane of that name too (the 32:9 pause menu lost its sides,
-# 2026-11-27): it has a word 1 at pane+0xd4 (a pointer before it), a movie's pane 0 (logos, prologue). The title screen's haze behind its menu (the pane 0x366fa271, same drawer), a quad from 1080 left of
-# the layout's right edge to that edge, ended at the 16:9 area's right edge with the bare scene beyond (#7): its right
-# vertices move out by the margin (page +216), to the output's edge. Branchless: a pointer that is not that caller's
-# reads the patch page instead.
-site aspect main 18f1fa8 f9400268 @page:x17 d100910c d280006d 9acd098c 8b0c030d 8b0c01ae 8b0c01cf bd40de34 bd40e635 1e341ab5 bd400310 bd4001b1 1e312a12 1e303a33 5e34e673 5ea0da52 0e331e52 f9404fe9 10efce8b cb0b0129 dac01129 d346fd29 cb0903e9 f94043eb 8a09016b 8a290230 aa10016b f940056b 8a09016b aa10016b bd40d57e b940c16b 52944e30 72a6cdf0 4b10016c 5ac0118c 53057d8c 0a09018c 4b0c03ec bd40da3c 1e27019d 0e3d1f9c 52871530 72acd810 4b10016b 5ac0116b 53057d6b 1e2603cc 5ac0118c 53057d8c 0a0c016b 0a09016b 4b0b03eb 1e27017b bd400f13 bd400db1 1e333a33 1e281018 1e380b18 1e380b18 1e2e1011 1e351a31 1e313a73 7eb3ef13 0e7b1e52 1e2e1016 2eb21eb6 1e2e1017 2eb31ed7 bd400f10 bd400db1 1e312a19 1e2c101a 1e3a0b39 bd400310 1e360a10 bd000310 bd400f10 1e393a10 1f176610 bd000f10 bd4001b0 1e360a10 bd0001b0 bd400db0 1e393a10 1f176610 bd000db0 bd4001d0 1e360a10 bd0001d0 bd400dd0 1e393a10 1f176610 bd000dd0 bd4001f0 1e360a10 bd0001f0 bd400df0 1e393a10 1f176610 bd000df0 bd4001b0 1e3c2a10 bd0001b0 bd4001f0 1e3c2a10 bd0001f0 f9400268
+# 2026-11-27): it has a word 1 at pane+0xd4 (a pointer before it), a movie's pane 0 (logos, prologue). Branchless: a
+# pointer that is not that caller's reads the patch page instead.
+site aspect main 18f1fa8 f9400268 @page:x17 d100910c d280006d 9acd098c 8b0c030d 8b0c01ae 8b0c01cf bd40de34 bd40e635 1e341ab5 bd400310 bd4001b1 1e312a12 1e303a33 5e34e673 5ea0da52 0e331e52 f9404fe9 10efce8b cb0b0129 dac01129 d346fd29 cb0903e9 f94043eb 8a09016b 8a290230 aa10016b f940056b 8a09016b aa10016b bd40d57e b940c16b 52871530 72acd810 4b10016b 5ac0116b 53057d6b 1e2603cc 5ac0118c 53057d8c 0a0c016b 0a09016b 4b0b03eb 1e27017b bd400f13 bd400db1 1e333a33 1e281018 1e380b18 1e380b18 1e2e1011 1e351a31 1e313a73 7eb3ef13 0e7b1e52 1e2e1016 2eb21eb6 1e2e1017 2eb31ed7 bd400f10 bd400db1 1e312a19 1e2c101a 1e3a0b39 bd400310 1e360a10 bd000310 bd400f10 1e393a10 1f176610 bd000f10 bd4001b0 1e360a10 bd0001b0 bd400db0 1e393a10 1f176610 bd000db0 bd4001d0 1e360a10 bd0001d0 bd400dd0 1e393a10 1f176610 bd000dd0 bd4001f0 1e360a10 bd0001f0 bd400df0 1e393a10 1f176610 bd000df0 f9400268
 # The pause background's blur clamps its samples to the centred 1920/width of its target (ints at obj+0x1420 over the
 # width at +0x1430): such a rectangle, centred and of that share within 1/64 (the rectangle is in whole texels: 357
 # of 480 at 3440x1440), becomes the whole target, else the blur's sides were streaks.
@@ -136,12 +134,31 @@ site aspect main 18fe60c 394263e9 @page:x10 bd40dd55 bd40e556 1e361ab6 1e223875 
 # 16/9 to compare, +136 the aspect).
 site aspect main 189ea34 bd414e68 bd414e68 @page:x17 bd40c230 bd408a31 5e30e512 2eb21e28   # ldr s8,[x19,#0x14c] -> the output's aspect when it is 16/9
 site aspect main 189eaa4 bd414e61 bd414e61 @page:x17 bd40c230 bd408a31 5e30e432 2eb21e21   # the same, ortho path
-# Markers over units (an enemy's name and gauge, issue #7) sat at half their distance from the centre at 32:9. The game
-# camera's update (main+0xf97270) builds a viewport matrix from its layout size (1920x1080 at +0x2e8): x scale W/2 at
-# +0x1b0, offset W/2 at +0x1e0, and from it the world-to-layout matrix (+0x1f0) the markers are placed with. With the
-# wide projection that maps the screen's edges to 0 and 1920, the 16:9 area's edges; the x scale is now W/2 over k
-# (page +200), so the screen's edges land at the layout's centred 16:9 area widened to the output. x9 and v31 are free.
-site aspect main f976b0 bd01b274 @page:x9 bd40c93f 1e3f1a9f bd01b27f   # str s20,[x19,#0x1b0] -> W/2 / k
+# The UI's pieces against a side of the screen go to that side of a wider one (#7: the hearts in the top left corner,
+# the minimap in the bottom right one, the title menu on the right). The layouts place their panes in 1920x1080 units
+# around the screen's centre, nearly all with the centre of their parent as origin (the high nibble of pane+0x10d, 1;
+# 0 and 2 would be its left and right edges, at half the parent's int16 width at parent+0xf0). The pane update
+# main+0x18ce5c0 builds a pane's matrix from its local one ([pane+0xe8], translation at +0x30), that origin (s3, s6)
+# and its parent's world matrix ([parent+0xe0]): a pane whose parent sits at the centre (world x 0) and whose own x is
+# at least page +256 (560) from it moves out by the margin (page +216) on its side; the centred stays. Only under the
+# parents listed at page +272 (12 name hashes at parent+0xc0: the HUD's, the title's, the camp map's frame): menus
+# such as the camp map's list have pieces that far out too and must stay around the centre. x8, x10, v5,
+# v7, v16 and v17 are free there; s3 is set before the original instruction writes v3's second lane.
+site aspect main 18ce9ac 6e0c04c3 @page:x8 f940766a bd403150 f940712a bd403151 5ea0da31 1e20c205 bd410107 7e27e4a5 0e251e31 1e26022a bd40c125 4e0404a5 3dc04507 6ea58ce7 3dc04911 6ea58e31 4eb11ce7 3dc04d11 6ea58e31 4eb11ce7 6eb0a8e7 1e270151 0e271e31 bd40d907 0f046405 2ea51e07 0e311ce7 1e272863 6e0c04c3   # ins v3.s[1],v6.s[0] -> x origin + the margin, outwards, for a piece far from the centre
+# A layout's top pane (no parent: the hearts' row at x -890) gets the same: its world matrix is its local one times
+# the identity (main+0x18ce8dc), whose last row (v3) takes the margin as x; not the one named at page +320 (the
+# Allies menu's character pills, whose first, Link's, is that far out too and must stay with the others). x8, x9
+# (both loaded right after), v4, v5, v16 and v17 are free there.
+site aspect main 18ce8dc f84f4268 @page:x8 f9407669 bd403130 1e20c205 bd410111 7e31e4a5 bd40c271 bd414104 2ea48e31 0e711ca5 bd40d911 0f046404 2ea41e11 0e251e31 6e040623 f84f4268   # ldur x8,[x19,#0xf4] -> the margin, outwards, for a top pane far from the centre
+# Markers over units (an enemy's name and gauge, an ally's name; issue #7) sat at half their distance from the centre
+# at 32:9. The marker update (main+0xd80ed0) places a point at the viewport's x + w/2 + w/2 * its projected x, the
+# viewport 1920 wide: with the wide projection the screen's edges came to the 16:9 area's. The projected x is now
+# over k (page +200), so they reach the screen's edges of the centred 1920x1080 layout. Two points, two paths each;
+# x9 and s6 (x12 and s5 in the second pair) are written before they are read again.
+site aspect main d817b0 5f8190a5 @page:x9 bd40c926 1e2618a5 5f8190a5   # fmul s5,s5,v1.s[0] -> over k first
+site aspect main d81804 5f8190a5 @page:x9 bd40c926 1e2618a5 5f8190a5   # the same, the other path
+site aspect main d81ab4 5f819084 @page:x12 bd40c985 1e251884 5f819084   # the second point
+site aspect main d81b0c 5f819084 @page:x12 bd40c985 1e251884 5f819084   # the same, the other path
 # Frame rates above 60 (runtime/frame_rate.c). The game steps by whole 60 Hz vsyncs: its frame-rate block at
 # main+0x269e150 is {fps, vsyncs per update, fps, fps as a float}, and 159 instructions read the vsyncs (+0x154). 104 of
 # them load it into a float register and convert it (ucvtf / scvtf) in a straight line, without a branch or a branch

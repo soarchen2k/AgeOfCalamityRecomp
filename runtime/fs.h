@@ -72,6 +72,8 @@ int dlc_dir_list(const char *path, int (*add)(const char *name, int kind, uint64
 // ---- fs_host.c
 void fs_host_set_profile(const char *dir);                 // profile directory; before the first storage mount only
                                                            // (default rt_config()->profile)
+int fs_logo_open(void);                                    // a boot logo movie (movie_logo/) is open: 1, 2 for
+                                                           // the one with a sound track
 int fs_save_busy(void);                                    // a save is being written: a save file open for writing,
                                                            // or save data changed in the last 3 s and not committed
 void fs_save_flush(void);                                  // wait for a save Commit still running in the background;

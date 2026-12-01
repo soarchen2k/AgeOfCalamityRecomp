@@ -23,3 +23,4 @@ void vk_dlaa_viewport(VkExec *ex, VkViewport *v);
 // DLSS modes), runs DLSS on the picture that draw samples and writes the output; 1 skips the game's draw.
 int vk_dlaa_scale_draw(VkExec *ex);
 int vk_dlaa_ran(void);   // DLAA or DLSS ran in the frame being recorded (vk_fxaa.c then stays off)
+int vk_dlaa_dlss(void);  // NVIDIA DLSS is the engine: one feature per scene size, so no dynamic resolution (resolution.c)

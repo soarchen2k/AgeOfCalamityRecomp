@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.3.10
+
+### Changed
+- **No logo pictures at launch**: the publisher and studio logos (not made for wide screens) are no longer shown; the
+  screen stays black while the second one's jingle plays, then the title screen comes.
+- **Ultrawide HUD at the screen edges** (#7): at 21:9 and 32:9 the battle HUD sits against the sides of the screen as
+  on a 16:9 one (hearts in the top left corner, ally portraits and dialogue box on the left, minimap in the bottom
+  right), the title screen's menu and logo on the right edge, and the camp map's frame around the whole screen. Menus
+  stay centred.
+
+### Fixed
+- **DLAA / DLSS stutters in battle**: each step of the game's dynamic resolution made DLSS build itself again (about
+  60 ms each, a stutter every time). With NVIDIA DLSS on, the game's dynamic resolution is now off (the scene keeps its
+  full size).
+- **Controller not answering** when it shows up twice (a virtual copy from Steam Input or a remapping tool): player 1
+  read the copy that never moves. Until player 1's controller is used, the first one that is becomes player 1's.
+- **Ultrawide markers over units** (#7): an enemy's name, health bar and weak point gauge, and an ally's name, sat at
+  half their distance from the centre of the screen at 21:9 and 32:9; they are now over the unit.
+- **Setup: "nca out of bounds"** (#28) when the game folder also holds other games: a package the keys cannot read is
+  now skipped instead of stopping the check.
+- **Setup: "unable to lock database"** (#29) on every try after a build tools install was closed while downloading:
+  the setup now stops the leftover package manager of its own MSYS2 copy.
+
 ## 0.3.9
 
 ### Added

@@ -682,6 +682,13 @@ def msys_unlock(root: Path) -> None:
     lock = root / "var/lib/pacman/db.lck"
     if not lock.exists():
         return
+    if root == MSYS2_OWN:   # our own copy: a pacman of it still running was left by a closed setup (hung download)
+        try:
+            capture(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                     "Get-CimInstance Win32_Process -Filter \"Name='pacman.exe'\" | Where-Object { $_.ExecutablePath "
+                     f"-like '{root}\\*' }} | ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force }}"])
+        except OSError:
+            pass
     try:
         p = capture(["tasklist", "/FI", "IMAGENAME eq pacman.exe", "/FO", "CSV", "/NH"])
     except OSError:
